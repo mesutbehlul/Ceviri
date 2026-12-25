@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Çevirmen</title>
+<style>
+  body{font-family:-apple-system,sans-serif;margin:0;padding:16px;background:#111;color:#fff;text-align:center}
+  button{width:100%;padding:36px 0;margin:10px 0;font-size:26px;border:0;border-radius:20px;color:#fff}
+  #tr{background:#c0392b} #ru{background:#2c6fbb}
+  #out{font-size:22px;margin-top:20px;min-height:120px}
+  small{color:#aaa}
+</style>
+</head>
+<body>
+<button id="tr">🇹🇷 Türkçe konuş</button>
+<button id="ru">🇷🇺 Говори по-русски</button>
+<div id="out"><small>Düğmeye bas, konuş.</small></div>
+<script>
+const out = document.getElementById('out');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function listen(from, to, fromLocale, toLocale) {
+  if (!SR) { out.textContent = 'Bu tarayıcı konuşma tanımayı desteklemiyor.'; return; }
+  const rec = new SR();
+  rec.lang = fromLocale;
+  rec.interimResults = false;
+  out.textContent = '🎤 Dinliyorum...';
+  rec.onresult = async (e) => {
+    const text = e.results[0][0].transcript;
+    out.innerHTML = '<small>' + text + '</small><br>...';
+    try {
+      const url = 'https://api.mymemory.translated.net/get?q=' encodeURIComponent(text) + '&langpair=' + from + '|' + to;
+      const r = await fetch(url);
+      const j = await r.json();
+      const tr = j.responseData.translatedText;
+      out.innerHTML = '<small>' + text + '</small><br><b>' + tr + '</b>';
+      const u = new SpeechSynthesisUtterance(tr);
+      u.lang = toLocale;
+      speechSynthesis.speak(u);
+    } catch (err) {
+      out.textContent = 'Çeviri hatası, tekrar dene.';
+    }
+  };
+  rec.onerror = () => { out.textContent = 'Seni duyamadım, tekrar bas.'; };
+  rec.start();
+}
+
+document.getElementById('tr').onclick = () => listen('tr', 'ru', 'tr-TR', 'ru-RU');
+document.getElementById('ru').onclick = () => listen('ru', 'tr', 'ru-RU', 'tr-TR');
+</script>
+</body>
+</html>
